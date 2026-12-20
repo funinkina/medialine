@@ -8,6 +8,7 @@ const OBJECT_PATH = '/org/mpris/MediaPlayer2';
 const CDP_JSON_URL = 'http://127.0.0.1:8080/json';
 const LOOP_STATUSES = ['None', 'Playlist', 'Track'];
 const QUICK_POLL_DELAY_MS = 200;
+const TOGGLE_HOLD_US = 1000000;
 
 const ROOT_XML = `<node>
     <interface name="org.mpris.MediaPlayer2">
@@ -137,6 +138,7 @@ export class SteamMpris {
         this._state = null;
         this._metadata = null;
         this._posUpdatedUs = 0;
+        this._toggledUs = 0;
         this._rootExport = null;
         this._playerExport = null;
         this._busNameId = 0;
@@ -211,19 +213,19 @@ export class SteamMpris {
             get CanControl() { return true; },
 
             PlayPause() {
-                self._sendCommand('SteamClient.Music.TogglePlayPause()');
+                self._togglePlayback();
             },
             Play() {
                 if (self._state && !self._state.playing)
-                    self._sendCommand('SteamClient.Music.TogglePlayPause()');
+                    self._togglePlayback();
             },
             Pause() {
                 if (self._state?.playing)
-                    self._sendCommand('SteamClient.Music.TogglePlayPause()');
+                    self._togglePlayback();
             },
             Stop() {
                 if (self._state?.playing)
-                    self._sendCommand('SteamClient.Music.TogglePlayPause()');
+                    self._togglePlayback();
             },
             Next() {
                 self._sendCommand('SteamClient.Music.PlayNext()');
@@ -373,9 +375,24 @@ export class SteamMpris {
         }));
     }
 
+    _togglePlayback() {
+        if (!this._sendCommand('SteamClient.Music.TogglePlayPause()'))
+            return;
+        if (!this._state)
+            return;
+
+        this._state.positionMs = this._getPositionUs() / 1000;
+        this._posUpdatedUs = GLib.get_monotonic_time();
+        this._state.playing = !this._state.playing;
+        this._toggledUs = GLib.get_monotonic_time();
+        this._playerExport?.emit_property_changed(
+            'PlaybackStatus',
+            new GLib.Variant('s', this._state.playing ? 'Playing' : 'Paused'));
+    }
+
     _sendCommand(expression) {
         if (this._destroyed || !this._ws || this._ws.get_state() !== Soup.WebsocketState.OPEN)
-            return;
+            return false;
 
         this._ws.send_text(JSON.stringify({
             id: this._nextId++,
@@ -391,6 +408,7 @@ export class SteamMpris {
                 this._poll();
             return GLib.SOURCE_REMOVE;
         });
+        return true;
     }
 
     _onMessage(type, bytes) {
@@ -447,6 +465,9 @@ export class SteamMpris {
 
         this._posUpdatedUs = GLib.get_monotonic_time();
         const prev = this._state;
+        // Steam reports a toggle a moment later, and older poll replies still carry the old state.
+        if (prev && GLib.get_monotonic_time() - this._toggledUs < TOGGLE_HOLD_US)
+            next.playing = prev.playing;
         const metaChanged = !prev ||
             prev.trackId !== next.trackId ||
             prev.lengthMs !== next.lengthMs ||
