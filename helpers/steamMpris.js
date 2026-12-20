@@ -66,7 +66,16 @@ const PLAYER_XML = `<node>
 const POLL_SNIPPET = `(async () => {
     const g = globalThis.__medialineSteam ??= { albums: {} };
     if (!g.unreg) {
-        const a = SteamClient.Music.RegisterForMusicPlaybackChanges(s => { g.state = s; });
+        const a = SteamClient.Music.RegisterForMusicPlaybackChanges(s => {
+            const now = Date.now();
+            // Steam only reports position on seek, so keep a local clock between events.
+            if (g.state?.ePlaybackStatus === 1 && g.posAt)
+                g.pos = (g.pos ?? 0) + now - g.posAt;
+            if (g.state && (s.nActiveTrack !== g.state.nActiveTrack || s.uSoundtrackAppId !== g.state.uSoundtrackAppId))
+                g.pos = 0;
+            g.posAt = now;
+            g.state = s;
+        });
         const b = SteamClient.Music.RegisterForMusicPlaybackPosition(p => { g.pos = p; g.posAt = Date.now(); });
         g.unreg = () => { a.unregister(); b.unregister(); delete globalThis.__medialineSteam; };
     }
