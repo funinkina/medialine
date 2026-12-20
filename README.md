@@ -88,6 +88,14 @@ Each mouse button (left, middle, right) and scroll direction (up, down) can be i
 ### Enhanced PWA Support
 - Optional advanced detection to match the active PWA window and show the correct app icon for web apps (YouTube Music, etc.)
 
+## Steam music
+
+Steam's soundtrack player doesn't publish MPRIS, so Medialine bridges it through Steam's local debugging port. Steam music then also shows up in GNOME's media controls and works with media keys.
+
+To turn it on, create an empty file called `.cef-enable-remote-debugging` in your Steam folder and restart Steam. The folder is `~/.steam/steam/` for a regular install, `~/.var/app/com.valvesoftware.Steam/.local/share/Steam/` for Flatpak, and `~/snap/steam/common/.local/share/Steam/` for Snap.
+
+While the file exists, Steam keeps a debugging port open on `127.0.0.1:8080`. Any program on your computer can use it to run commands through Steam, including sandboxed apps and programs run by other users.
+
 ## Requirements
 
 - GNOME Shell 45 – 50

@@ -6,6 +6,7 @@ import * as MprisModule from 'resource:///org/gnome/shell/ui/mpris.js';
 import { ExtensionSettings } from './helpers/settings.js';
 import { MprisManager } from './helpers/mprisManager.js';
 import { Indicator } from './helpers/indicator.js';
+import { SteamMpris } from './helpers/steamMpris.js';
 
 const PANEL_POSITIONS = ['left', 'center', 'right'];
 const MprisSource = MprisModule.MprisSource ?? MprisModule.MediaSection;
@@ -13,6 +14,7 @@ const MprisSource = MprisModule.MprisSource ?? MprisModule.MediaSection;
 export default class MedialineExtension extends Extension {
     enable() {
         this._preferences = new ExtensionSettings(this);
+        this._steamMpris = new SteamMpris();
         this._mprisManager = new MprisManager(this._preferences);
         this._indicator = null;
         this._enableIdleId = null;
@@ -167,6 +169,9 @@ export default class MedialineExtension extends Extension {
             this._mprisManager.destroy();
             this._mprisManager = null;
         }
+
+        this._steamMpris?.destroy();
+        this._steamMpris = null;
 
         this._preferences = null;
     }
