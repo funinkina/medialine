@@ -157,7 +157,18 @@ export class SteamMpris {
             // org.mpris.MediaPlayer2
             Raise() {
                 const sys = Shell.AppSystem.get_default();
-                (sys.lookup_app('steam.desktop') ?? sys.lookup_app('com.valvesoftware.Steam.desktop'))?.activate();
+                const app = sys.lookup_app('steam.desktop') ?? sys.lookup_app('com.valvesoftware.Steam.desktop');
+                const windows = app?.get_windows() ?? [];
+                const win = windows.find(w => w.get_title() === 'Steam') ?? windows[0];
+                if (!win) {
+                    app?.activate();
+                    return;
+                }
+                // app.activate() uses timestamp 0 over D-Bus and only sets demands-attention.
+                const workspace = win.get_workspace();
+                const time = global.get_current_time();
+                if (workspace) workspace.activate_with_focus(win, time);
+                else win.activate(time);
             },
             Quit() {},
             get CanQuit() { return false; },
