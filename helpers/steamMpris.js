@@ -84,7 +84,10 @@ const POLL_SNIPPET = `(async () => {
         return JSON.stringify({ active: false });
     const appid = s.uSoundtrackAppId;
     if (!g.albums[appid]) {
-        const d = await SteamClient.Apps.GetSoundtrackDetails(appid).catch(() => null);
+        const d = await Promise.race([
+            SteamClient.Apps.GetSoundtrackDetails(appid).catch(() => null),
+            new Promise(r => setTimeout(r, 2000)),
+        ]);
         if (d) {
             const discs = [...new Set(d.tracks.map(t => t.discNumber))];
             g.albums[appid] = {
