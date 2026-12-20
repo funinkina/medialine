@@ -94,7 +94,7 @@ Steam's soundtrack player doesn't publish MPRIS, so Medialine bridges it through
 
 To turn it on, create an empty file called `.cef-enable-remote-debugging` in your Steam folder and restart Steam. The folder is `~/.steam/steam/` for a regular install, `~/.var/app/com.valvesoftware.Steam/.local/share/Steam/` for Flatpak, and `~/snap/steam/common/.local/share/Steam/` for Snap.
 
-The file opens a debugging port on `127.0.0.1:8080` that any program on your computer can use to control the Steam client.
+While the file exists, Steam keeps a debugging port open on `127.0.0.1:8080`. Any program on your computer can use it to run commands through Steam, including sandboxed apps and programs run by other users.
 
 ## Requirements
 
