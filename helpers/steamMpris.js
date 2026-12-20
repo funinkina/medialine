@@ -248,14 +248,14 @@ export class SteamMpris {
                 const lenMs = self._state.lengthMs;
                 const rawMs = Math.round(posUs / 1000);
                 const ms = Math.max(0, lenMs > 0 ? Math.min(lenMs, rawMs) : rawMs);
-                self._sendCommand(`SteamClient.Music.SetPlaybackPosition(${ms})`);
+                self._seekTo(ms);
             },
             Seek(offsetUs) {
                 if (!self._state || !Number.isFinite(offsetUs)) return;
                 const lenUs = self._state.lengthMs * 1000;
                 const rawUs = self._getPositionUs() + offsetUs;
                 const clampedUs = Math.max(0, lenUs > 0 ? Math.min(lenUs, rawUs) : rawUs);
-                self._sendCommand(`SteamClient.Music.SetPlaybackPosition(${Math.round(clampedUs / 1000)})`);
+                self._seekTo(Math.round(clampedUs / 1000));
             },
             OpenUri(_) {},
         };
@@ -397,6 +397,12 @@ export class SteamMpris {
         this._playerExport?.emit_property_changed(
             'PlaybackStatus',
             new GLib.Variant('s', this._state.playing ? 'Playing' : 'Paused'));
+    }
+
+    _seekTo(ms) {
+        // Steam skips the position event when the target matches the last position it reported,
+        // so move the snippet's clock along with the seek.
+        this._sendCommand(`SteamClient.Music.SetPlaybackPosition(${ms}); Object.assign(globalThis.__medialineSteam ?? {}, { pos: ${ms}, posAt: Date.now() });`);
     }
 
     _sendCommand(expression) {
