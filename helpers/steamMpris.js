@@ -120,7 +120,7 @@ function getDebugFlagPaths() {
     const home = GLib.get_home_dir();
     return [
         GLib.build_filenamev([home, '.steam', 'steam', '.cef-enable-remote-debugging']),
-        GLib.build_filenamev([home, '.local', 'share', 'Steam', '.cef-enable-remote-debugging']),
+        GLib.build_filenamev([home, 'snap', 'steam', 'common', '.local', 'share', 'Steam', '.cef-enable-remote-debugging']),
         GLib.build_filenamev([home, '.var', 'app', 'com.valvesoftware.Steam', '.local', 'share', 'Steam', '.cef-enable-remote-debugging']),
     ];
 }
